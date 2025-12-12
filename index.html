@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>🎄🎅🎁 Carrum Primary School Christmas Concert 🎁🎅🎄</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* small inline styles for the audio hint and lightbox layout */
+    .audio-hint { text-align:center; color:#666; font-size:0.9rem; margin-top:8px; }
+    .audio-controls-wrap { text-align:center; margin-bottom:8px; }
+    .lightbox { align-items:center; justify-content:center; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; display:none; }
+    .lightbox img { max-width:90%; max-height:80%; }
+    .close { position:absolute; top:20px; right:30px; color:#fff; font-size:2rem; cursor:pointer; }
+    .prev, .next { position:absolute; top:50%; transform:translateY(-50%); background:transparent; border:none; color:#fff; font-size:2rem; cursor:pointer; }
+    .prev { left:20px; } .next { right:20px; }
+    .gallery .photo { display:inline-block; margin:8px; }
+    .gallery img { max-width:180px; height:auto; display:block; cursor:pointer; }
+  </style>
+</head>
+<body>
+
+  <h1>🎄🎅🎁 Carrum Primary School Christmas Concert 🎁🎅🎄</h1>
+
+
+  <!-- Audio element: we do NOT use autoplay. We will start on a user click on a photo.
+       It loops and is preloaded. playsinline helps mobile. -->
+  <div class="audio-controls-wrap">
+    <audio id="bgAudio" loop preload="auto" playsinline>
+      <source src="audio/Lions.mp3" type="audio/mpeg">
+      Your browser does not support the audio element.
+    </audio>
+    <button id="toggleAudio" aria-pressed="false">Play audio</button>
+    <div id="audioHint" class="audio-hint">Click a photo to open it and start audio (playback will continue while you view photos).</div>
+  </div>
+
+  <div id="gallery" class="gallery"></div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" style="display:none;">
+    <span class="close" title="Close">&times;</span>
+    <img src="" alt="Enlarged photo">
+    <button class="prev" onclick="changeImage(-1)" title="Previous">&#10094;</button>
+    <button class="next" onclick="changeImage(1)" title="Next">&#10095;</button>
+  </div>
+
+<script>
+  const imageList = [
+ "DSC_0799.JPG",
+ "DSC_0801.JPG",
+ "DSC_0802.JPG",
+ "DSC_0808.JPG",
+ "DSC_0810.JPG",
+ "DSC_0815.JPG",
+ "DSC_0819.JPG",
+ "DSC_0820.JPG",
+ "DSC_0822.JPG",
+ "DSC_0823.JPG",
+ "DSC_0824.JPG",
+ "DSC_0826.JPG",
+ "DSC_0827.JPG",
+ "DSC_0828.JPG",
+ "DSC_0831.JPG",
+ "DSC_0832.JPG",
+ "DSC_0835.JPG",
+ "DSC_0837.JPG",
+ "DSC_0838.JPG",
+ "DSC_0840.JPG",
+ "DSC_0842.JPG",
+ "DSC_0844.JPG",
+ "DSC_0853.JPG",
+ "DSC_0859.JPG",
+ "DSC_0860.JPG",
+ "DSC_0861.JPG",
+ "DSC_0866.JPG",
+ "DSC_0867.JPG",
+ "DSC_0868.JPG",
+ "DSC_0872.JPG",
+ "DSC_0874.JPG",
+ "DSC_0875.JPG",
+ "DSC_0878.JPG",
+ "DSC_0881.JPG",
+ "DSC_0882.JPG",
+ "DSC_0884.JPG",
+ "DSC_0885.JPG",
+ "DSC_0886.JPG",
+ "DSC_0890.JPG",
+ "DSC_0891.JPG",
+ "DSC_0892.JPG",
+ "DSC_0894.JPG",
+ "DSC_0896.JPG",
+ "DSC_0899.JPG",
+ "DSC_0901.JPG",
+ "DSC_0904.JPG",
+ "DSC_0906.JPG",
+ "DSC_0908.JPG",
+ "DSC_0910.JPG",
+ "DSC_0912.JPG",
+ "DSC_0915.JPG",
+ "DSC_0917.JPG",
+ "DSC_0919.JPG",
+ "DSC_0920.JPG",
+ "DSC_0923.JPG",
+ "DSC_0927.JPG",
+ "DSC_0929.JPG",
+ "DSC_0930.JPG",
+ "DSC_0931.JPG",
+ "DSC_0934.JPG",
+ "DSC_0935.JPG",
+ "DSC_0937.JPG",
+ "DSC_0939.JPG",
+ "DSC_0940.JPG",
+ "DSC_0943.JPG",
+ "DSC_0944.JPG",
+ "DSC_0946.JPG",
+ "DSC_0947.JPG",
+ "DSC_0950.JPG",
+ "DSC_0951.JPG",
+ "DSC_0952.JPG",
+ "DSC_0953.JPG",
+ "DSC_0954.JPG",
+ "DSC_0955.JPG",
+ "DSC_0956.JPG",
+ "DSC_0957.JPG",
+ "DSC_0958.JPG",
+ "DSC_0961.JPG",
+ "DSC_0962.JPG",
+ "DSC_0966.JPG",
+ "DSC_0970.JPG",
+ "DSC_0971.JPG",
+ "DSC_0973.JPG",
+ "DSC_0974.JPG",
+ "DSC_0979.JPG",
+ "DSC_0985.JPG",
+ "DSC_0986.JPG"
+  ];
+
+  const gallery = document.getElementById("gallery");
+  let currentImageIndex = 0;
+
+  // build gallery thumbnails
+  imageList.forEach((filename, index) => {
+    const photoDiv = document.createElement('div');
+    photoDiv.className = 'photo';
+    photoDiv.innerHTML = `
+      <img src="images/${filename}" alt="${filename}" data-index="${index}">
+      <a href="images/${filename}" download>Download</a>
+    `;
+    gallery.appendChild(photoDiv);
+  });
+
+  const lightbox = document.querySelector('.lightbox');
+  const lightboxImage = document.querySelector('.lightbox img');
+  const closeBtn = document.querySelector('.close');
+  const audio = document.getElementById('bgAudio');
+  const audioHint = document.getElementById('audioHint');
+  const toggleAudioBtn = document.getElementById('toggleAudio');
+
+  // Toggle button allows user to explicitly start/stop audio if needed
+  toggleAudioBtn.addEventListener('click', () => {
+    if (audio.paused) {
+      audio.play().then(() => {
+        toggleAudioBtn.textContent = 'Pause audio';
+        toggleAudioBtn.setAttribute('aria-pressed','true');
+        audioHint.textContent = 'Audio playing — you can continue viewing photos.';
+        audio.controls = true;
+      }).catch(err => {
+        console.warn('Audio play prevented:', err);
+        // reveal controls so user can press play manually
+        audio.controls = true;
+        audioHint.textContent = 'Playback blocked; press Play in the audio controls.';
+      });
+    } else {
+      audio.pause();
+      toggleAudioBtn.textContent = 'Play audio';
+      toggleAudioBtn.setAttribute('aria-pressed','false');
+      audioHint.textContent = 'Audio paused. Click a photo or Play to start again.';
+    }
+  });
+
+  // When a thumbnail is clicked, open the lightbox and start audio (thumbnail click is a user gesture)
+  function openLightbox(event) {
+    // if clicking the download link, allow default
+    if (event.target.tagName === 'A') return;
+
+    event.preventDefault();
+    currentImageIndex = Number(event.target.dataset.index);
+    updateLightboxImage();
+    lightbox.style.display = 'flex';
+
+    // Start playback if not already playing. Because this handler runs from a click,
+    // browsers will allow play() in most cases.
+    if (audio.paused) {
+      audio.currentTime = 0;
+      audio.play().then(() => {
+        toggleAudioBtn.textContent = 'Pause audio';
+        toggleAudioBtn.setAttribute('aria-pressed','true');
+        audioHint.textContent = 'Audio playing — it will continue as you change images.';
+        audio.controls = true; // reveal controls so user can pause/seek if needed
+      }).catch(err => {
+        console.warn('Audio play prevented or failed:', err);
+        audio.controls = true;
+        audioHint.textContent = 'Playback blocked; press Play in the audio controls.';
+      });
+    } else {
+      // already playing — keep playing
+      audioHint.textContent = 'Audio already playing — it will continue as you change images.';
+      audio.controls = true;
+    }
+  }
+
+  // Add click listeners to all thumbnails
+  const thumbnails = document.querySelectorAll('.gallery img');
+  thumbnails.forEach(thumbnail => {
+    thumbnail.addEventListener('click', openLightbox);
+  });
+
+  function updateLightboxImage() {
+    lightboxImage.src = `images/${imageList[currentImageIndex]}`;
+  }
+
+  function closeLightbox() {
+    lightbox.style.display = 'none';
+    // NOTE: We DO NOT pause the audio here, so playback keeps going after closing the lightbox.
+    // If you'd prefer it to stop when the user closes the lightbox, uncomment the pause below:
+    // audio.pause(); audio.currentTime = 0;
+    audioHint.textContent = audio.paused ? 'Audio paused.' : 'Audio playing in background.';
+  }
+
+  function changeImage(direction) {
+    currentImageIndex += direction;
+    if (currentImageIndex < 0) {
+      currentImageIndex = imageList.length - 1;
+    } else if (currentImageIndex >= imageList.length) {
+      currentImageIndex = 0;
+    }
+    updateLightboxImage();
+    // keep audio playing across image changes; if it's paused we attempt to play again
+    if (audio.paused) {
+      audio.play().then(() => {
+        toggleAudioBtn.textContent = 'Pause audio';
+        toggleAudioBtn.setAttribute('aria-pressed','true');
+        audioHint.textContent = 'Audio playing — it will continue as you change images.';
+      }).catch(err => {
+        console.warn('Audio play on change failed:', err);
+        audio.controls = true;
+        audioHint.textContent = 'Tap Play on the audio controls to listen.';
+      });
+    }
+  }
+
+  // close when clicking the backdrop or the close button
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox || e.target === closeBtn) {
+      closeLightbox();
+    }
+  });
+
+  // keyboard navigation: Esc to close, arrows to change
+  document.addEventListener('keydown', (e) => {
+    if (lightbox.style.display === 'flex') {
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') changeImage(-1);
+      if (e.key === 'ArrowRight') changeImage(1);
+    }
+  });
+
+  // Optional: pre-check whether the audio file is reachable (useful for debugging).
+  (function checkAudioExists() {
+    fetch('audio/Lions.mp3', { method: 'HEAD' }).then(res => {
+      if (!res.ok) {
+        console.warn('Audio file not reachable: status', res.status);
+        audioHint.textContent = 'Audio file not reachable. Check audio/Lions.mp3 path.';
+      }
+    }).catch(err => {
+      console.warn('Audio HEAD check failed', err);
+    });
+  })();
+</script>
+
+</body>
+</html>
